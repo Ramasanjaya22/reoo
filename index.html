@@ -122,7 +122,7 @@
         </a>
       </div>
 
-      <button id="mobile-menu-btn" type="button" aria-label="Toggle navigation menu"
+      <button id="mobile-menu-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false"
               class="inline-flex h-10 w-10 items-center justify-center rounded-full text-m3ink transition-colors duration-150 hover:bg-m3cont md:hidden">
         <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
       </button>
@@ -350,20 +350,20 @@
           </div>
           <!-- M3 Segmented Button -->
           <div class="inline-flex overflow-hidden rounded-full border border-slate-900/15 bg-white text-xs font-medium" role="tablist" aria-label="Install methods">
-            <button type="button" data-tab="launcher" class="install-tab inline-flex h-10 items-center gap-1.5 border-r border-slate-900/15 bg-m3pricon px-4 text-m3onpricon transition-colors duration-150">
+            <button type="button" role="tab" aria-selected="true" id="tab-btn-launcher" aria-controls="tab-launcher" data-tab="launcher" class="install-tab inline-flex h-10 items-center gap-1.5 border-r border-slate-900/15 bg-m3pricon px-4 text-m3onpricon transition-colors duration-150">
               RecompLauncher
             </button>
-            <button type="button" data-tab="manual" class="install-tab inline-flex h-10 items-center gap-1.5 border-r border-slate-900/15 px-4 text-m3sub transition-colors duration-150 hover:bg-m3low">
+            <button type="button" role="tab" aria-selected="false" id="tab-btn-manual" aria-controls="tab-manual" data-tab="manual" class="install-tab inline-flex h-10 items-center gap-1.5 border-r border-slate-900/15 px-4 text-m3sub transition-colors duration-150 hover:bg-m3low">
               Manual zip
             </button>
-            <button type="button" data-tab="cli" class="install-tab inline-flex h-10 items-center gap-1.5 px-4 text-m3sub transition-colors duration-150 hover:bg-m3low">
+            <button type="button" role="tab" aria-selected="false" id="tab-btn-cli" aria-controls="tab-cli" data-tab="cli" class="install-tab inline-flex h-10 items-center gap-1.5 px-4 text-m3sub transition-colors duration-150 hover:bg-m3low">
               CLI scripts
             </button>
           </div>
         </div>
 
         <!-- Tab: RecompLauncher -->
-        <div id="tab-launcher" class="install-panel mt-8 grid gap-6 md:grid-cols-3">
+        <div id="tab-launcher" role="tabpanel" aria-labelledby="tab-btn-launcher" tabindex="0" class="install-panel mt-8 grid gap-6 md:grid-cols-3">
           <div class="m3-tonal rounded-xl p-5">
             <p class="font-mono text-xs font-medium text-m3pri">01</p>
             <h3 class="mt-2 text-sm font-medium text-m3ink">Install RecompLauncher</h3>
@@ -389,7 +389,7 @@
         </div>
 
         <!-- Tab: Manual ZIP -->
-        <div id="tab-manual" class="install-panel hidden mt-8 grid gap-6 md:grid-cols-3">
+        <div id="tab-manual" role="tabpanel" aria-labelledby="tab-btn-manual" tabindex="0" class="install-panel hidden mt-8 grid gap-6 md:grid-cols-3">
           <div class="m3-tonal rounded-xl p-5">
             <p class="font-mono text-xs font-medium text-m3pri">01</p>
             <h3 class="mt-2 text-sm font-medium text-m3ink">Download Windows zip</h3>
@@ -415,7 +415,7 @@
         </div>
 
         <!-- Tab: CLI / Scripts -->
-        <div id="tab-cli" class="install-panel hidden mt-8 space-y-4">
+        <div id="tab-cli" role="tabpanel" aria-labelledby="tab-btn-cli" tabindex="0" class="install-panel hidden mt-8 space-y-4">
           <p class="text-sm text-m3sub">
             Prepare and launch headlessly (prints <code class="font-mono text-xs text-m3ink">progress &lt;0..1&gt; &lt;step&gt;</code> lines on stdout):
           </p>
@@ -471,7 +471,7 @@ skywardrecomp --play</pre>
                 Enable in Controls → Keyboard + Mouse from the overlay menu (<span class="keycap">Esc</span>).
               </p>
             </div>
-            <button id="toggle-kbm-btn" type="button"
+            <button id="toggle-kbm-btn" type="button" aria-expanded="false"
                     class="inline-flex h-9 shrink-0 items-center rounded-full border border-slate-900/15 bg-white px-4 text-xs font-medium text-m3ink transition-colors duration-150 hover:bg-m3low">
               Show all bindings
             </button>
@@ -555,11 +555,13 @@ skywardrecomp --play</pre>
       const mobileMenu = document.getElementById('mobile-menu');
       if (mobileBtn && mobileMenu) {
         mobileBtn.addEventListener('click', function () {
-          mobileMenu.classList.toggle('hidden');
+          const hidden = mobileMenu.classList.toggle('hidden');
+          mobileBtn.setAttribute('aria-expanded', String(!hidden));
         });
         document.querySelectorAll('.mobile-nav-link').forEach(function (link) {
           link.addEventListener('click', function () {
             mobileMenu.classList.add('hidden');
+            mobileBtn.setAttribute('aria-expanded', 'false');
           });
         });
       }
@@ -575,9 +577,12 @@ skywardrecomp --play</pre>
             t.classList.toggle('bg-m3pricon', active);
             t.classList.toggle('text-m3onpricon', active);
             t.classList.toggle('text-m3sub', !active);
+            t.setAttribute('aria-selected', String(active));
           });
           panels.forEach(function (p) {
-            p.classList.toggle('hidden', p.id !== 'tab-' + target);
+            const active = p.id === 'tab-' + target;
+            p.classList.toggle('hidden', !active);
+            if (active) p.focus();
           });
         });
       });
@@ -629,6 +634,7 @@ skywardrecomp --play</pre>
             row.classList.toggle('hidden', !kbmExpanded);
           });
           kbmBtn.textContent = kbmExpanded ? 'Show fewer' : 'Show all bindings';
+          kbmBtn.setAttribute('aria-expanded', String(kbmExpanded));
         });
       }
 
