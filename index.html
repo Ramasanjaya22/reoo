@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkywardRecomp — The Legend of Zelda: Skyward Sword HD Native PC Port</title>
+  <meta name="description" content="Unofficial static recompilation of The Legend of Zelda: Skyward Sword HD (Switch) into a native Windows/Linux/macOS app with Vulkan, 21:9 ultrawide, 60-120 fps, and Keyboard + Mouse support." />
+  <link rel="icon" type="image/png" href="assets/icon_1024.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Roboto', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace']
+          },
+          colors: {
+            m3bg: '#f6faff',
+            m3surf: '#ffffff',
+            m3low: '#eff6ff',
+            m3cont: '#e5f1fe',
+            m3high: '#d8eafe',
+            m3pri: '#0277bd',
+            m3prihover: '#015f97',
+            m3pricon: '#cce8ff',
+            m3onpricon: '#002c4a',
+            m3ink: '#0f1d2e',
+            m3sub: '#425466',
+            m3muted: '#5c6f82'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f6faff;
+      color: #0f1d2e;
+    }
+    .material-symbols-outlined {
+      font-size: 18px;
+      line-height: 1;
+      vertical-align: middle;
+      user-select: none;
+    }
+    .hero-scene {
+      background-image:
+        linear-gradient(180deg, rgba(246, 250, 255, 0.25) 0%, rgba(246, 250, 255, 0.10) 58%, #f6faff 100%),
+        linear-gradient(90deg, rgba(246, 250, 255, 0.92) 0%, rgba(246, 250, 255, 0.78) 44%, rgba(246, 250, 255, 0.08) 76%, rgba(246, 250, 255, 0.0) 100%),
+        url('assets/backdrop.jpg');
+      background-size: cover;
+      background-position: right top;
+      background-repeat: no-repeat;
+    }
+    @media (max-width: 768px) {
+      .hero-scene {
+        background-image:
+          linear-gradient(180deg, rgba(246, 250, 255, 0.86) 0%, rgba(246, 250, 255, 0.74) 55%, #f6faff 100%),
+          url('assets/backdrop.jpg');
+        background-position: center top;
+      }
+    }
+    .m3-card {
+      background-color: #ffffff;
+      border: 1px solid rgba(15, 29, 46, 0.10);
+      box-shadow: 0 1px 2px rgba(15, 29, 46, 0.05);
+    }
+    .m3-card-elevated {
+      background-color: #ffffff;
+      border: 1px solid rgba(15, 29, 46, 0.08);
+      box-shadow: 0 4px 16px rgba(2, 119, 189, 0.08), 0 1px 3px rgba(15, 29, 46, 0.06);
+    }
+    .m3-tonal {
+      background-color: #eff6ff;
+      border: 1px solid rgba(2, 119, 189, 0.12);
+    }
+    .keycap {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid rgba(15, 29, 46, 0.16);
+      background-color: #f6faff;
+      box-shadow: 0 1px 0 rgba(15, 29, 46, 0.08);
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 12px;
+      line-height: 16px;
+      color: #0f1d2e;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-m3pricon selection:text-m3onpricon overflow-x-hidden">
+
+  <!-- Material 3 Top App Bar (64px, quiet chrome, 1 filled button) -->
+  <header class="sticky top-0 z-40 border-b border-slate-900/10 bg-white/90 backdrop-blur-md">
+    <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+      <a href="#top" class="flex items-center gap-3 text-m3ink font-medium tracking-tight">
+        <img src="assets/icon_1024.png" alt="SkywardRecomp icon" class="h-8 w-8 rounded-lg shadow-sm" />
+        <span class="text-base font-medium">SkywardRecomp</span>
+      </a>
+
+      <nav class="hidden items-center gap-8 text-sm font-medium text-m3sub md:flex">
+        <a href="#features" class="transition-colors duration-150 hover:text-m3pri">Features</a>
+        <a href="#gallery" class="transition-colors duration-150 hover:text-m3pri">Screenshots</a>
+        <a href="#install" class="transition-colors duration-150 hover:text-m3pri">How to play</a>
+        <a href="#requirements" class="transition-colors duration-150 hover:text-m3pri">Requirements</a>
+        <a href="#legal" class="transition-colors duration-150 hover:text-m3pri">Legal</a>
+      </nav>
+
+      <div class="hidden items-center gap-6 md:flex">
+        <a href="https://github.com/Ramasanjaya22/SkywardRecomp" target="_blank" rel="noopener noreferrer"
+           class="text-sm font-medium text-m3sub transition-colors duration-150 hover:text-m3pri">
+          GitHub
+        </a>
+        <a href="https://recomplauncher.com/game/skywardrecomp" target="_blank" rel="noopener noreferrer"
+           class="inline-flex h-10 items-center gap-2 rounded-full bg-m3pri px-5 text-sm font-medium text-white shadow-sm transition-colors duration-150 hover:bg-m3prihover">
+          RecompLauncher
+        </a>
+      </div>
+
+      <button id="mobile-menu-btn" type="button" aria-label="Toggle navigation menu"
+              class="inline-flex h-10 w-10 items-center justify-center rounded-full text-m3ink transition-colors duration-150 hover:bg-m3cont md:hidden">
+        <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+    </div>
+
+    <!-- M3 Mobile Navigation Drawer -->
+    <div id="mobile-menu" class="hidden border-t border-slate-900/10 bg-white px-6 py-4 md:hidden">
+      <div class="flex flex-col gap-1 text-sm font-medium text-m3ink">
+        <a href="#features" class="mobile-nav-link rounded-full px-4 py-2.5 transition-colors duration-150 hover:bg-m3low">Features</a>
+        <a href="#gallery" class="mobile-nav-link rounded-full px-4 py-2.5 transition-colors duration-150 hover:bg-m3low">Screenshots</a>
+        <a href="#install" class="mobile-nav-link rounded-full px-4 py-2.5 transition-colors duration-150 hover:bg-m3low">How to play</a>
+        <a href="#requirements" class="mobile-nav-link rounded-full px-4 py-2.5 transition-colors duration-150 hover:bg-m3low">Requirements</a>
+        <a href="#legal" class="mobile-nav-link rounded-full px-4 py-2.5 transition-colors duration-150 hover:bg-m3low">Legal</a>
+        <div class="mt-3 flex gap-3 border-t border-slate-900/10 pt-3">
+          <a href="https://recomplauncher.com/game/skywardrecomp" target="_blank" rel="noopener noreferrer"
+             class="flex-1 rounded-full bg-m3pri px-4 py-2.5 text-center text-sm font-medium text-white">
+            RecompLauncher
+          </a>
+          <a href="https://github.com/Ramasanjaya22/SkywardRecomp/releases" target="_blank" rel="noopener noreferrer"
+             class="flex-1 rounded-full border border-m3pri/30 bg-m3low px-4 py-2.5 text-center text-sm font-medium text-m3onpricon">
+            GitHub releases
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Bright Sky-Blue Daytime Scene Hero -->
+    <section class="hero-scene">
+      <div class="mx-auto max-w-6xl px-6 pb-20 pt-16 sm:pt-20">
+        <div class="max-w-xl">
+          <!-- Quiet M3 Assist Chip -->
+          <div class="inline-flex items-center gap-2 rounded-lg border border-m3pri/20 bg-white/85 px-3 py-1.5 backdrop-blur-sm">
+            <span class="h-2 w-2 rounded-full bg-m3pri"></span>
+            <span id="release-badge-text" class="font-mono text-xs text-m3onpricon tabular-nums">
+              Static recompilation · Vulkan 1.3 · v1.0.0 and v1.0.1
+            </span>
+          </div>
+
+          <h1 class="mt-5 text-4xl font-semibold tracking-tight text-m3ink sm:text-5xl leading-[1.12]">
+            Skyward Sword HD, compiled native for PC
+          </h1>
+
+          <p class="mt-5 text-base leading-relaxed text-m3sub sm:text-lg">
+            An open-source static recompilation of The Legend of Zelda: Skyward Sword HD into a native desktop app with Vulkan rendering, 21:9 ultrawide, high frame rates, and Keyboard + Mouse support.
+          </p>
+
+          <!-- M3 Filled Primary + M3 Outlined Secondary Actions -->
+          <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <a href="https://recomplauncher.com/game/skywardrecomp" target="_blank" rel="noopener noreferrer"
+               class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-m3pri px-6 text-sm font-medium text-white shadow-sm transition-colors duration-150 hover:bg-m3prihover">
+              <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z"/></svg>
+              Install via RecompLauncher
+            </a>
+
+            <a id="github-download-btn" href="https://github.com/Ramasanjaya22/SkywardRecomp/releases" target="_blank" rel="noopener noreferrer"
+               class="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-slate-900/15 bg-white/90 px-6 text-sm font-medium text-m3ink backdrop-blur-sm transition-colors duration-150 hover:border-m3pri/40 hover:bg-m3low">
+              <svg class="h-[18px] w-[18px] shrink-0 text-m3pri" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>
+              <span id="github-download-label">Download on GitHub releases</span>
+            </a>
+          </div>
+
+          <p class="mt-4 text-xs text-m3muted">
+            No Nintendo game files, assets, or keys included. Supply your own legally obtained Switch copy (v1.0.0 base game).
+          </p>
+        </div>
+
+        <!-- M3 Elevated Product Showcase Card (nested radius: 16px outer / 8px pad / 8px inner) -->
+        <div class="m3-card-elevated mt-12 rounded-2xl p-2">
+          <button type="button" data-gallery-idx="0"
+                  class="gallery-trigger relative block w-full overflow-hidden rounded-lg text-left focus:outline-none focus:ring-2 focus:ring-m3pri">
+            <img src="assets/screenshot-1.jpg" alt="Skyloft field running natively on Windows in 21:9 ultrawide Vulkan"
+                 class="max-w-full h-auto w-full object-cover" />
+            <div class="flex items-center justify-between border-t border-slate-900/10 bg-white px-4 py-3 text-xs text-m3sub">
+              <span>Skyloft field · Native Windows Vulkan · 21:9 ultrawide</span>
+              <span class="inline-flex items-center gap-1 font-medium text-m3pri">
+                <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                Expand
+              </span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features: 12-Col Asymmetric Material 3 Grid -->
+    <section id="features" class="mx-auto max-w-6xl border-t border-slate-900/10 px-6 py-20">
+      <div class="grid gap-12 lg:grid-cols-12">
+        <div class="lg:col-span-4">
+          <h2 class="text-2xl font-semibold tracking-tight text-m3ink">Engineered for native desktop play</h2>
+          <p class="mt-3 text-sm leading-relaxed text-m3sub">
+            AArch64 game code is translated to C and compiled locally with Zig, avoiding JIT stutter while giving direct control over rendering and input.
+          </p>
+        </div>
+
+        <div class="grid gap-6 sm:grid-cols-2 lg:col-span-8">
+          <article class="m3-card rounded-xl p-6">
+            <div class="flex items-center gap-3">
+              <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-m3cont text-m3pri">
+                <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>
+              </span>
+              <span class="font-mono text-xs text-m3muted">Vulkan 1.3 · Metal</span>
+            </div>
+            <h3 class="mt-4 text-base font-medium text-m3ink">Native graphics backends</h3>
+            <p class="mt-2 text-sm leading-relaxed text-m3sub">
+              Dedicated Vulkan renderer on Windows and Linux (Metal on macOS) with pre-built shader preparation, accurate shadows, lighting, and dual-source eye blending.
+            </p>
+          </article>
+
+          <article class="m3-card rounded-xl p-6">
+            <div class="flex items-center gap-3">
+              <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-m3cont text-m3pri">
+                <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h3v3M17 15h-3v-3"/></svg>
+              </span>
+              <span class="font-mono text-xs text-m3muted tabular-nums">21:9 · Up to 4x</span>
+            </div>
+            <h3 class="mt-4 text-base font-medium text-m3ink">Ultrawide and sharp scaling</h3>
+            <p class="mt-2 text-sm leading-relaxed text-m3sub">
+              Unlocked aspect ratio verified at 21:9, up to 4x internal resolution, AMD FSR 1 or MetalFX upscaling, and optional SMAA anti-aliasing.
+            </p>
+          </article>
+
+          <article class="m3-card rounded-xl p-6">
+            <div class="flex items-center gap-3">
+              <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-m3cont text-m3pri">
+                <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14l4-4M4.93 19.07a10 10 0 1114.14 0"/></svg>
+              </span>
+              <span class="font-mono text-xs text-m3muted tabular-nums">30 / 60 / 90 / 120 fps</span>
+            </div>
+            <h3 class="mt-4 text-base font-medium text-m3ink">Configurable frame pacing</h3>
+            <p class="mt-2 text-sm leading-relaxed text-m3sub">
+              Choose Auto, 30, 60, 90, 120, or Unlocked frame targets with dynamic resolution support and consistent frame delivery.
+            </p>
+          </article>
+
+          <article class="m3-card rounded-xl p-6">
+            <div class="flex items-center gap-3">
+              <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-m3cont text-m3pri">
+                <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>
+              </span>
+              <span class="font-mono text-xs text-m3muted">Gamepad · KB+M</span>
+            </div>
+            <h3 class="mt-4 text-base font-medium text-m3ink">Flexible input presets</h3>
+            <p class="mt-2 text-sm leading-relaxed text-m3sub">
+              Supports Nintendo, Xbox, and PlayStation button prompts, rumble, health light bar, and a built-in mouse sword-slash and free-camera preset.
+            </p>
+          </article>
+
+          <article class="m3-card rounded-xl p-6">
+            <div class="flex items-center gap-3">
+              <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-m3cont text-m3pri">
+                <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l12-12M9 21L21 9M3 9l6-6M15 21l6-6"/></svg>
+              </span>
+              <span class="font-mono text-xs text-m3muted">XXH3-128 · DDS / PNG</span>
+            </div>
+            <h3 class="mt-4 text-base font-medium text-m3ink">Custom texture packs</h3>
+            <p class="mt-2 text-sm leading-relaxed text-m3sub">
+              Experimental Vulkan texture replacement compatible with Kenji-NX XXH3-128 DDS (BC1, BC3, BC5, BC7) and 8-bit PNG texture packs.
+            </p>
+          </article>
+
+          <article class="m3-card rounded-xl p-6">
+            <div class="flex items-center gap-3">
+              <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-m3cont text-m3pri">
+                <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 00-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 012-3.95A12.88 12.88 0 0122 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 01-4 2z"/></svg>
+              </span>
+              <span class="font-mono text-xs text-m3muted">Local Zig cache</span>
+            </div>
+            <h3 class="mt-4 text-base font-medium text-m3ink">RecompLauncher integration</h3>
+            <p class="mt-2 text-sm leading-relaxed text-m3sub">
+              Builds your local game library once with incremental caching and keeps binaries updated automatically through RecompLauncher.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- In-Game Screenshots Gallery -->
+    <section id="gallery" class="mx-auto max-w-6xl border-t border-slate-900/10 px-6 py-20">
+      <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <h2 class="text-2xl font-semibold tracking-tight text-m3ink">In-game screenshots</h2>
+          <p class="mt-2 text-sm text-m3sub">Captured natively on Windows using Vulkan at 21:9 ultrawide. Select any image to inspect.</p>
+        </div>
+        <a href="https://youtu.be/3KJOw7pbSQ0" target="_blank" rel="noopener noreferrer"
+           class="inline-flex h-10 items-center gap-2 rounded-full bg-m3cont px-4 text-sm font-medium text-m3onpricon transition-colors duration-150 hover:bg-m3high">
+          <svg class="h-[18px] w-[18px] shrink-0 text-m3pri" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4V8z"/></svg>
+          Watch 2-minute demo on YouTube
+        </a>
+      </div>
+
+      <div class="mt-8 grid gap-6 sm:grid-cols-2">
+        <button type="button" data-gallery-idx="0" class="gallery-trigger m3-card overflow-hidden rounded-xl p-2 text-left transition-colors duration-150 hover:border-m3pri/40 focus:outline-none focus:ring-2 focus:ring-m3pri">
+          <img src="assets/screenshot-1.jpg" alt="Skyloft field" class="max-w-full h-auto w-full rounded-md object-cover" />
+          <div class="px-2 pt-3 pb-1 text-xs font-medium text-m3sub">Skyloft field · 21:9 ultrawide</div>
+        </button>
+
+        <button type="button" data-gallery-idx="1" class="gallery-trigger m3-card overflow-hidden rounded-xl p-2 text-left transition-colors duration-150 hover:border-m3pri/40 focus:outline-none focus:ring-2 focus:ring-m3pri">
+          <img src="assets/screenshot-2.jpg" alt="Bridge in Skyloft" class="max-w-full h-auto w-full rounded-md object-cover" />
+          <div class="px-2 pt-3 pb-1 text-xs font-medium text-m3sub">Bridge in Skyloft · Character lighting and shadows</div>
+        </button>
+
+        <button type="button" data-gallery-idx="2" class="gallery-trigger m3-card overflow-hidden rounded-xl p-2 text-left transition-colors duration-150 hover:border-m3pri/40 focus:outline-none focus:ring-2 focus:ring-m3pri">
+          <img src="assets/screenshot-3.jpg" alt="In-game cutscene" class="max-w-full h-auto w-full rounded-md object-cover" />
+          <div class="px-2 pt-3 pb-1 text-xs font-medium text-m3sub">Cutscene · Dual-source eye blending</div>
+        </button>
+
+        <button type="button" data-gallery-idx="3" class="gallery-trigger m3-card overflow-hidden rounded-xl p-2 text-left transition-colors duration-150 hover:border-m3pri/40 focus:outline-none focus:ring-2 focus:ring-m3pri">
+          <img src="assets/screenshot-4.jpg" alt="Skyloft plaza" class="max-w-full h-auto w-full rounded-md object-cover" />
+          <div class="px-2 pt-3 pb-1 text-xs font-medium text-m3sub">Skyloft plaza · Vulkan renderer</div>
+        </button>
+      </div>
+    </section>
+
+    <!-- How to Play with M3 Segmented Button Group -->
+    <section id="install" class="mx-auto max-w-6xl border-t border-slate-900/10 px-6 py-20">
+      <div class="m3-card rounded-2xl p-6 sm:p-8">
+        <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <div>
+            <h2 class="text-2xl font-semibold tracking-tight text-m3ink">How to play</h2>
+            <p class="mt-2 text-sm text-m3sub">
+              Requires your own 1.0.0 base game (<code class="font-mono text-xs text-m3onpricon">01002DA013484000</code>, v0).
+            </p>
+          </div>
+          <!-- M3 Segmented Button -->
+          <div class="inline-flex overflow-hidden rounded-full border border-slate-900/15 bg-white text-xs font-medium" role="tablist" aria-label="Install methods">
+            <button type="button" data-tab="launcher" class="install-tab inline-flex h-10 items-center gap-1.5 border-r border-slate-900/15 bg-m3pricon px-4 text-m3onpricon transition-colors duration-150">
+              RecompLauncher
+            </button>
+            <button type="button" data-tab="manual" class="install-tab inline-flex h-10 items-center gap-1.5 border-r border-slate-900/15 px-4 text-m3sub transition-colors duration-150 hover:bg-m3low">
+              Manual zip
+            </button>
+            <button type="button" data-tab="cli" class="install-tab inline-flex h-10 items-center gap-1.5 px-4 text-m3sub transition-colors duration-150 hover:bg-m3low">
+              CLI scripts
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab: RecompLauncher -->
+        <div id="tab-launcher" class="install-panel mt-8 grid gap-6 md:grid-cols-3">
+          <div class="m3-tonal rounded-xl p-5">
+            <p class="font-mono text-xs font-medium text-m3pri">01</p>
+            <h3 class="mt-2 text-sm font-medium text-m3ink">Install RecompLauncher</h3>
+            <p class="mt-2 text-sm leading-relaxed text-m3sub">Open the SkywardRecomp listing in RecompLauncher and install the app.</p>
+          </div>
+          <div class="m3-tonal rounded-xl p-5">
+            <p class="font-mono text-xs font-medium text-m3pri">02</p>
+            <h3 class="mt-2 text-sm font-medium text-m3ink">Select your game files</h3>
+            <p class="mt-2 text-sm leading-relaxed text-m3sub">Choose your legally dumped <code class="font-mono text-xs text-m3ink">.nsp</code> and <code class="font-mono text-xs text-m3ink">prod.keys</code>, or an extracted <code class="font-mono text-xs text-m3ink">exefs/romfs</code> folder.</p>
+          </div>
+          <div class="m3-tonal rounded-xl p-5">
+            <p class="font-mono text-xs font-medium text-m3pri">03</p>
+            <h3 class="mt-2 text-sm font-medium text-m3ink">Build once and play</h3>
+            <p class="mt-2 text-sm leading-relaxed text-m3sub">Your local game library compiles once in a few minutes and stays up to date automatically.</p>
+          </div>
+          <div class="md:col-span-3 pt-2">
+            <a href="https://recomplauncher.com/game/skywardrecomp" target="_blank" rel="noopener noreferrer"
+               class="inline-flex h-10 items-center gap-2 rounded-full bg-m3pri px-5 text-sm font-medium text-white transition-colors duration-150 hover:bg-m3prihover">
+              Open on RecompLauncher
+              <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6l6 6-6 6"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- Tab: Manual ZIP -->
+        <div id="tab-manual" class="install-panel hidden mt-8 grid gap-6 md:grid-cols-3">
+          <div class="m3-tonal rounded-xl p-5">
+            <p class="font-mono text-xs font-medium text-m3pri">01</p>
+            <h3 class="mt-2 text-sm font-medium text-m3ink">Download Windows zip</h3>
+            <p class="mt-2 text-sm leading-relaxed text-m3sub">Download the latest release archive directly from GitHub Releases.</p>
+          </div>
+          <div class="m3-tonal rounded-xl p-5">
+            <p class="font-mono text-xs font-medium text-m3pri">02</p>
+            <h3 class="mt-2 text-sm font-medium text-m3ink">Extract to a writable folder</h3>
+            <p class="mt-2 text-sm leading-relaxed text-m3sub">Unzip outside OneDrive or Program Files so saves and <code class="font-mono text-xs text-m3ink">skywardrecomp.ini</code> write cleanly.</p>
+          </div>
+          <div class="m3-tonal rounded-xl p-5">
+            <p class="font-mono text-xs font-medium text-m3pri">03</p>
+            <h3 class="mt-2 text-sm font-medium text-m3ink">Run skywardrecomp.exe</h3>
+            <p class="mt-2 text-sm leading-relaxed text-m3sub">Select your <code class="font-mono text-xs text-m3ink">.nsp</code> + <code class="font-mono text-xs text-m3ink">prod.keys</code> or <code class="font-mono text-xs text-m3ink">exefs/romfs</code> folder on the start screen.</p>
+          </div>
+          <div class="md:col-span-3 pt-2">
+            <a href="https://github.com/Ramasanjaya22/SkywardRecomp/releases" target="_blank" rel="noopener noreferrer"
+               class="inline-flex h-10 items-center gap-2 rounded-full bg-m3cont px-5 text-sm font-medium text-m3onpricon transition-colors duration-150 hover:bg-m3high">
+              Open GitHub releases
+              <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6l6 6-6 6"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- Tab: CLI / Scripts -->
+        <div id="tab-cli" class="install-panel hidden mt-8 space-y-4">
+          <p class="text-sm text-m3sub">
+            Prepare and launch headlessly (prints <code class="font-mono text-xs text-m3ink">progress &lt;0..1&gt; &lt;step&gt;</code> lines on stdout):
+          </p>
+          <div class="m3-tonal relative rounded-xl p-4 font-mono text-xs text-m3ink sm:text-sm overflow-x-auto">
+            <pre id="cli-command">skywardrecomp --prepare --game=&lt;folder or .nsp&gt; --keys=&lt;prod.keys&gt;
+skywardrecomp --play</pre>
+            <button id="copy-cli-btn" type="button"
+                    class="mt-3 inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-4 font-sans text-xs font-medium text-m3onpricon border border-slate-900/15 transition-colors duration-150 hover:bg-m3pricon sm:absolute sm:right-3 sm:top-3 sm:mt-0">
+              <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copy commands
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Requirements & Keyboard + Mouse Preset -->
+    <section id="requirements" class="mx-auto max-w-6xl border-t border-slate-900/10 px-6 py-20">
+      <div class="grid gap-6 lg:grid-cols-12">
+        <!-- System Requirements (5 cols) -->
+        <div class="m3-card rounded-2xl p-6 lg:col-span-5">
+          <h2 class="text-lg font-semibold text-m3ink">System requirements</h2>
+          <dl class="mt-4 divide-y divide-slate-900/10 text-sm">
+            <div class="flex items-baseline justify-between gap-4 py-3">
+              <dt class="text-m3muted">OS</dt>
+              <dd class="text-right font-medium text-m3ink">Windows 10/11 · Linux (glibc 2.35+)</dd>
+            </div>
+            <div class="flex items-baseline justify-between gap-4 py-3">
+              <dt class="text-m3muted">GPU</dt>
+              <dd class="text-right font-medium text-m3ink">Vulkan 1.3 capable</dd>
+            </div>
+            <div class="flex items-baseline justify-between gap-4 py-3">
+              <dt class="text-m3muted">CPU</dt>
+              <dd class="text-right font-medium text-m3ink">x86-64 with AVX2 and FMA</dd>
+            </div>
+            <div class="flex items-baseline justify-between gap-4 py-3">
+              <dt class="text-m3muted">Game copy</dt>
+              <dd class="text-right font-mono text-xs font-medium text-m3onpricon tabular-nums">01002DA013484000 (v1.0.0)</dd>
+            </div>
+            <div class="flex items-baseline justify-between gap-4 py-3">
+              <dt class="text-m3muted">Formats</dt>
+              <dd class="text-right font-medium text-m3ink">.nsp + prod.keys, or exefs/romfs</dd>
+            </div>
+          </dl>
+        </div>
+
+        <!-- Keyboard + Mouse Reference (7 cols) -->
+        <div class="m3-card rounded-2xl p-6 lg:col-span-7">
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-semibold text-m3ink">Keyboard + Mouse preset</h2>
+              <p class="mt-1 text-xs text-m3muted">
+                Enable in Controls → Keyboard + Mouse from the overlay menu (<span class="keycap">Esc</span>).
+              </p>
+            </div>
+            <button id="toggle-kbm-btn" type="button"
+                    class="inline-flex h-9 shrink-0 items-center rounded-full border border-slate-900/15 bg-white px-4 text-xs font-medium text-m3ink transition-colors duration-150 hover:bg-m3low">
+              Show all bindings
+            </button>
+          </div>
+          <div id="kbm-table-wrap" class="mt-4">
+            <table class="w-full text-left text-sm">
+              <tbody class="divide-y divide-slate-900/10">
+                <tr><td class="py-2.5 pr-4"><span class="keycap">W</span> <span class="keycap">A</span> <span class="keycap">S</span> <span class="keycap">D</span></td><td class="py-2.5 text-m3sub">Move Link</td></tr>
+                <tr><td class="py-2.5 pr-4"><span class="keycap">Mouse</span></td><td class="py-2.5 text-m3sub">Camera look (with Free camera)</td></tr>
+                <tr><td class="py-2.5 pr-4"><span class="keycap">LMB</span></td><td class="py-2.5 text-m3sub">Sword slash in mouse direction</td></tr>
+                <tr><td class="py-2.5 pr-4"><span class="keycap">MMB</span> / <span class="keycap">RMB</span></td><td class="py-2.5 text-m3sub">Thrust / Target and shield</td></tr>
+                <tr class="kbm-extra hidden"><td class="py-2.5 pr-4"><span class="keycap">Mouse 4</span></td><td class="py-2.5 text-m3sub">Hold to aim item, Left click to use</td></tr>
+                <tr class="kbm-extra hidden"><td class="py-2.5 pr-4"><span class="keycap">Shift</span> <span class="keycap">Space</span> <span class="keycap">E</span> <span class="keycap">F</span></td><td class="py-2.5 text-m3sub">Sprint / Jump / Interact / Item action</td></tr>
+                <tr class="kbm-extra hidden"><td class="py-2.5 pr-4"><span class="keycap">Q</span> / <span class="keycap">R</span></td><td class="py-2.5 text-m3sub">Free camera toggle / Item wheel</td></tr>
+                <tr class="kbm-extra hidden"><td class="py-2.5 pr-4"><span class="keycap">Tab</span> <span class="keycap">M</span> <span class="keycap">Enter</span></td><td class="py-2.5 text-m3sub">Inventory / Map / Pause</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Legal & Footer -->
+    <footer id="legal" class="border-t border-slate-900/10 bg-white">
+      <div class="mx-auto max-w-6xl px-6 py-12">
+        <div class="m3-tonal rounded-xl p-5 text-xs leading-relaxed text-m3sub">
+          <span class="font-medium text-m3ink">Legal notice.</span> SkywardRecomp is an unofficial fan project not affiliated with or endorsed by Nintendo.
+          "The Legend of Zelda" and "Skyward Sword" are trademarks of Nintendo. Repository code is licensed under MIT and contains
+          no game code, assets, fonts, keys, or game files. You must supply your own legally obtained copy of the game.
+        </div>
+
+        <div class="mt-8 flex flex-col items-start justify-between gap-4 text-xs text-m3muted sm:flex-row sm:items-center">
+          <div>
+            Derived from <a href="https://github.com/peiikai/LASRecomp" target="_blank" rel="noopener noreferrer" class="font-medium text-m3ink underline underline-offset-2 transition-colors duration-150 hover:text-m3pri">LAS Recomp</a>.
+            Credits: Ryujinx, Kenji-NX, Dear ImGui, SMAA, RenderDoc, libnx.
+          </div>
+          <div class="flex items-center gap-6 font-medium">
+            <a href="https://github.com/Ramasanjaya22/SkywardRecomp" target="_blank" rel="noopener noreferrer" class="transition-colors duration-150 hover:text-m3pri">Source code</a>
+            <a href="https://github.com/Ramasanjaya22/SkywardRecomp/issues" target="_blank" rel="noopener noreferrer" class="transition-colors duration-150 hover:text-m3pri">Issues</a>
+            <a href="https://recomplauncher.com/game/skywardrecomp" target="_blank" rel="noopener noreferrer" class="text-m3pri transition-colors duration-150 hover:text-m3prihover">RecompLauncher</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- M3 Elevated Lightbox Dialog -->
+  <div id="lightbox" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 p-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Screenshot viewer">
+    <div class="w-full max-w-5xl rounded-3xl bg-white p-5 shadow-2xl">
+      <div class="mb-4 flex items-center justify-between text-sm text-m3ink">
+        <span id="lightbox-caption" class="font-medium"></span>
+        <button id="lightbox-close" type="button" class="inline-flex h-9 items-center gap-1 rounded-full bg-m3low px-4 text-xs font-medium text-m3ink transition-colors duration-150 hover:bg-m3cont">
+          <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          Close
+        </button>
+      </div>
+      <img id="lightbox-img" src="" alt="Expanded screenshot" class="max-h-[72vh] w-full rounded-xl border border-slate-900/10 bg-slate-950 object-contain" />
+      <div class="mt-4 flex items-center justify-between">
+        <button id="lightbox-prev" type="button" class="inline-flex h-9 items-center gap-1 rounded-full border border-slate-900/15 bg-white px-4 text-xs font-medium text-m3ink transition-colors duration-150 hover:bg-m3low">
+          <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+          Previous
+        </button>
+        <span id="lightbox-counter" class="font-mono text-xs text-m3muted tabular-nums">1 / 4</span>
+        <button id="lightbox-next" type="button" class="inline-flex h-9 items-center gap-1 rounded-full border border-slate-900/15 bg-white px-4 text-xs font-medium text-m3ink transition-colors duration-150 hover:bg-m3low">
+          Next
+          <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- M3 Inverse Snackbar -->
+  <div id="toast" class="pointer-events-none fixed bottom-6 right-6 z-50 hidden rounded-lg bg-m3ink px-4 py-3 text-xs font-medium text-white shadow-lg">
+    Copied to clipboard
+  </div>
+
+  <script>
+    (function () {
+      // 1. Mobile navigation toggle
+      const mobileBtn = document.getElementById('mobile-menu-btn');
+      const mobileMenu = document.getElementById('mobile-menu');
+      if (mobileBtn && mobileMenu) {
+        mobileBtn.addEventListener('click', function () {
+          mobileMenu.classList.toggle('hidden');
+        });
+        document.querySelectorAll('.mobile-nav-link').forEach(function (link) {
+          link.addEventListener('click', function () {
+            mobileMenu.classList.add('hidden');
+          });
+        });
+      }
+
+      // 2. M3 Segmented Button Install Tabs
+      const tabs = document.querySelectorAll('.install-tab');
+      const panels = document.querySelectorAll('.install-panel');
+      tabs.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const target = btn.getAttribute('data-tab');
+          tabs.forEach(function (t) {
+            const active = t.getAttribute('data-tab') === target;
+            t.classList.toggle('bg-m3pricon', active);
+            t.classList.toggle('text-m3onpricon', active);
+            t.classList.toggle('text-m3sub', !active);
+          });
+          panels.forEach(function (p) {
+            p.classList.toggle('hidden', p.id !== 'tab-' + target);
+          });
+        });
+      });
+
+      // 3. Copy CLI commands with fallback
+      const copyBtn = document.getElementById('copy-cli-btn');
+      const cliText = document.getElementById('cli-command');
+      const toast = document.getElementById('toast');
+      let toastTimer = null;
+      function showToast(msg) {
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.classList.add('hidden'); }, 2200);
+      }
+      if (copyBtn && cliText) {
+        copyBtn.addEventListener('click', function () {
+          const text = cliText.textContent || '';
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () {
+              showToast('CLI commands copied to clipboard');
+            }).catch(function () {
+              fallbackCopy(text);
+            });
+          } else {
+            fallbackCopy(text);
+          }
+        });
+      }
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('CLI commands copied to clipboard'); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      // 4. Keyboard + Mouse table expand toggle
+      const kbmBtn = document.getElementById('toggle-kbm-btn');
+      let kbmExpanded = false;
+      if (kbmBtn) {
+        kbmBtn.addEventListener('click', function () {
+          kbmExpanded = !kbmExpanded;
+          document.querySelectorAll('.kbm-extra').forEach(function (row) {
+            row.classList.toggle('hidden', !kbmExpanded);
+          });
+          kbmBtn.textContent = kbmExpanded ? 'Show fewer' : 'Show all bindings';
+        });
+      }
+
+      // 5. Screenshot Lightbox Dialog
+      const shots = [
+        { src: 'assets/screenshot-1.jpg', caption: 'Skyloft field · Native Windows Vulkan (21:9 ultrawide)' },
+        { src: 'assets/screenshot-2.jpg', caption: 'Bridge in Skyloft · Character lighting and shadows' },
+        { src: 'assets/screenshot-3.jpg', caption: 'In-game cutscene · Dual-source eye blending' },
+        { src: 'assets/screenshot-4.jpg', caption: 'Skyloft plaza · Vulkan 1.3 renderer' }
+      ];
+      const lightbox = document.getElementById('lightbox');
+      const lbImg = document.getElementById('lightbox-img');
+      const lbCap = document.getElementById('lightbox-caption');
+      const lbCount = document.getElementById('lightbox-counter');
+      const lbClose = document.getElementById('lightbox-close');
+      const lbPrev = document.getElementById('lightbox-prev');
+      const lbNext = document.getElementById('lightbox-next');
+      let curShot = 0;
+
+      function renderShot() {
+        if (!lbImg || !lbCap || !lbCount) return;
+        lbImg.src = shots[curShot].src;
+        lbCap.textContent = shots[curShot].caption;
+        lbCount.textContent = (curShot + 1) + ' / ' + shots.length;
+      }
+      function openShot(idx) {
+        curShot = (idx + shots.length) % shots.length;
+        renderShot();
+        if (lightbox) { lightbox.classList.remove('hidden'); lightbox.classList.add('flex'); }
+      }
+      function closeShot() {
+        if (lightbox) { lightbox.classList.add('hidden'); lightbox.classList.remove('flex'); }
+      }
+      document.querySelectorAll('.gallery-trigger').forEach(function (el) {
+        el.addEventListener('click', function () {
+          openShot(parseInt(el.getAttribute('data-gallery-idx') || '0', 10));
+        });
+      });
+      if (lbClose) lbClose.addEventListener('click', closeShot);
+      if (lbPrev) lbPrev.addEventListener('click', function () { openShot(curShot - 1); });
+      if (lbNext) lbNext.addEventListener('click', function () { openShot(curShot + 1); });
+      if (lightbox) {
+        lightbox.addEventListener('click', function (e) {
+          if (e.target === lightbox) closeShot();
+        });
+      }
+      document.addEventListener('keydown', function (e) {
+        if (!lightbox || lightbox.classList.contains('hidden')) return;
+        if (e.key === 'Escape') closeShot();
+        else if (e.key === 'ArrowLeft') openShot(curShot - 1);
+        else if (e.key === 'ArrowRight') openShot(curShot + 1);
+      });
+
+      // 6. Live GitHub Latest Release Badge
+      const badgeText = document.getElementById('release-badge-text');
+      const dlBtn = document.getElementById('github-download-btn');
+      const dlLabel = document.getElementById('github-download-label');
+      (async function () {
+        try {
+          const res = await fetch('https://api.github.com/repos/Ramasanjaya22/SkywardRecomp/releases/latest');
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && data.tag_name) {
+            if (badgeText) badgeText.textContent = 'Latest release ' + data.tag_name + ' · Vulkan 1.3 · v1.0.0 and v1.0.1';
+            if (dlLabel) dlLabel.textContent = 'Download ' + data.tag_name + ' on GitHub';
+            if (dlBtn && data.html_url) dlBtn.href = data.html_url;
+          }
+        } catch (err) {
+          // Keep default static GitHub Releases link silently
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>
